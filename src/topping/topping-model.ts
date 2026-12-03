@@ -19,6 +19,11 @@ const toppingSchema = new mongoose.Schema<Topping>(
             type: String,
             required: true,
         },
+        categoryId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Category',
+            required: true,
+        },
     },
     { timestamps: true },
 );

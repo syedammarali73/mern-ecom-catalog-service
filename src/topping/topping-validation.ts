@@ -13,7 +13,7 @@ export const createToppingValidator = [
         .withMessage('Price must be a number')
         .isFloat({ min: 0 })
         .withMessage('Price cannot be negative'),
-    body('image').custom((value, { req }) => {
+    body('image').custom((_value, { req }) => {
         if (!req.files?.image) throw new Error('Topping image is required');
         return true;
     }),
@@ -22,14 +22,22 @@ export const createToppingValidator = [
         .withMessage('Tenant Id is required')
         .isString()
         .withMessage('Tenant Id should be a string'),
+    body('categoryId')
+        .exists()
+        .withMessage('Category Id is required')
+        .isMongoId()
+        .withMessage('Category Id should be a valid MongoId'),
 ];
 
 export const listToppingValidator = [
+    query('categoryId')
+        .optional()
+        .isMongoId()
+        .withMessage('Category Id should be a valid MongoId'),
     query('page')
         .optional()
         .isInt({ min: 1 })
         .withMessage('Page must be a positive integer'),
-
     query('limit')
         .optional()
         .isInt({ min: 1, max: 100 })

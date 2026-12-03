@@ -1,3 +1,4 @@
+import mongoose, { type FilterQuery } from 'mongoose';
 import toppingModel from './topping-model.js';
 import type { Topping } from './topping-types.js';
 
@@ -6,9 +7,17 @@ export class ToppingService {
         return await toppingModel.create(topping);
     }
 
-    async getAll(tenantId: string, page: number, limit: number) {
+    async getAll(
+        tenantId: string,
+        page: number,
+        limit: number,
+        categoryId?: string,
+    ) {
         const skip = (page - 1) * limit;
-        const filter = tenantId ? { tenantId } : {};
+        const filter: FilterQuery<Topping> = tenantId ? { tenantId } : {};
+        if (categoryId) {
+            filter.categoryId = categoryId;
+        }
 
         const [data, total] = await Promise.all([
             toppingModel.find(filter).skip(skip).limit(limit),

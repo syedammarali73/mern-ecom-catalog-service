@@ -6,10 +6,12 @@ export interface Topping {
     price: number;
     tenantId: string;
     image: string;
+    categoryId?: mongoose.Types.ObjectId;
 }
 
 export interface CreateRequestBody {
     name: string;
     price: number;
     tenantId: string;
+    categoryId: string;
 }

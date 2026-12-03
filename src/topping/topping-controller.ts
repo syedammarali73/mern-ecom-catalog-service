@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { UploadedFile } from 'express-fileupload';
 import { v4 as uuidv4 } from 'uuid';
+import { Types } from 'mongoose';
 import type { FileStorage } from '../common/types/storage.js';
 import type { CreateRequestBody, Topping } from './topping-types.js';
 import type { ToppingService } from './topping-service.js';
@@ -34,13 +35,14 @@ export class ToppingController {
             fileData: Buffer.from(image.data.buffer),
         });
 
-        const { name, price, tenantId } = req.body;
+        const { name, price, tenantId, categoryId } = req.body;
 
         const toppingData: Topping = {
             name,
             price,
             tenantId,
             image: fileUuid,
+            categoryId: new Types.ObjectId(categoryId),
         };
 
         const savedTopping = await this.toppingService.create(toppingData);
@@ -57,7 +59,7 @@ export class ToppingController {
             return next(createHttpError(400, result.array()[0]?.msg as string));
         }
 
-        const { tenantId, page = 1, limit = 10 } = req.query;
+        const { tenantId, categoryId, page = 1, limit = 10 } = req.query;
 
         const currentPage = Number(page);
         const pageSize = Number(limit);
@@ -66,6 +68,7 @@ export class ToppingController {
             tenantId as string,
             currentPage,
             pageSize,
+            categoryId as string,
         );
 
         const readyToppings = data.map((topping) => {
