@@ -1,10 +1,14 @@
-import mongoose, { type FilterQuery } from 'mongoose';
+import mongoose, { type QueryFilter } from 'mongoose';
 import toppingModel from './topping-model.js';
 import type { Topping } from './topping-types.js';
 
 export class ToppingService {
     async create(topping: Topping) {
         return await toppingModel.create(topping);
+    }
+
+    async getTopping(toppingId: string) {
+        return await toppingModel.findById(toppingId);
     }
 
     async getAll(
@@ -14,7 +18,7 @@ export class ToppingService {
         categoryId?: string,
     ) {
         const skip = (page - 1) * limit;
-        const filter: FilterQuery<Topping> = tenantId ? { tenantId } : {};
+        const filter: QueryFilter<Topping> = tenantId ? { tenantId } : {};
         if (categoryId) {
             filter.categoryId = categoryId;
         }

@@ -1,4 +1,4 @@
-import { body, query } from 'express-validator';
+import { body, param, query } from 'express-validator';
 
 export const createToppingValidator = [
     body('name')
@@ -42,4 +42,10 @@ export const listToppingValidator = [
         .optional()
         .isInt({ min: 1, max: 100 })
         .withMessage('Limit must be between 1 and 100'),
+];
+
+export const getToppingValidator = [
+    param('toppingId')
+        .isMongoId()
+        .withMessage('Topping Id should be a valid MongoId'),
 ];

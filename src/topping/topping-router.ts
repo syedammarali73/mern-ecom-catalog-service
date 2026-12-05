@@ -11,6 +11,7 @@ import fileUpload from 'express-fileupload';
 import createHttpError from 'http-errors';
 import {
     createToppingValidator,
+    getToppingValidator,
     listToppingValidator,
 } from './topping-validation.js';
 
@@ -41,5 +42,11 @@ router.post(
 );
 
 router.get('/', listToppingValidator, asyncWrapper(toppingController.list));
+
+router.get(
+    '/:toppingId',
+    getToppingValidator,
+    asyncWrapper(toppingController.getOne),
+);
 
 export default router;

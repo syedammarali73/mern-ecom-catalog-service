@@ -52,6 +52,31 @@ export class ToppingController {
         res.json({ id: savedTopping._id });
     };
 
+    getOne = async (req: Request, res: Response, next: NextFunction) => {
+        const result = validationResult(req);
+
+        if (!result.isEmpty()) {
+            return next(createHttpError(400, result.array()[0]?.msg as string));
+        }
+
+        const toppingId = req.params.toppingId;
+
+        if (typeof toppingId !== 'string') {
+            return next(createHttpError(400, 'Topping Id is required.'));
+        }
+
+        const topping = await this.toppingService.getTopping(toppingId);
+
+        if (!topping) {
+            return next(createHttpError(404, 'Topping not found.'));
+        }
+
+        res.json({
+            ...topping.toObject(),
+            image: this.storage.getObjectUri(topping.image),
+        });
+    };
+
     list = async (req: Request, res: Response, next: NextFunction) => {
         const result = validationResult(req);
 
