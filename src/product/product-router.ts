@@ -15,15 +15,19 @@ import { S3Storage } from '../common/services/S3Storage.js';
 import createHttpError from 'http-errors';
 import logger from '../config/logger.js';
 import updateProductValidator from './update-product-validator.js';
+import { createMessageProducerBroker } from '../common/factories/brokerFactory.js';
 
 const router = express.Router();
 
 const productService = new ProductService();
 const s3Storage = new S3Storage();
+const broker = createMessageProducerBroker();
+
 const productController = new ProductController(
     productService,
     s3Storage,
     logger,
+    broker,
 );
 
 router.post(
@@ -42,7 +46,7 @@ router.post(
     asyncWrapper(productController.create),
 );
 
-router.get('/', asyncWrapper(productController.list))
+router.get('/', asyncWrapper(productController.list));
 
 router.put(
     '/:productId',

@@ -11,13 +11,16 @@ import type { Logger } from 'winston';
 import type { AuthRequest, Filter } from '../common/types/index.js';
 import { Roles } from '../common/constants/index.js';
 import mongoose from 'mongoose';
+import config from 'config';
+import type { MessageProducerBroker } from '../common/types/broker.js';
 
 export class ProductController {
     constructor(
         private productService: ProductService,
         private storage: FileStorage,
         private logger: Logger,
-    ) { }
+        private broker: MessageProducerBroker,
+    ) {}
 
     create = async (req: Request, res: Response, next: NextFunction) => {
         const result = validationResult(req);
@@ -59,6 +62,14 @@ export class ProductController {
             product as Product,
         );
 
+        await this.broker.sendMessage(
+            config.get('kafka.topic'),
+            JSON.stringify({
+                id: newProduct._id,
+                priceConfiguration: newProduct.priceConfiguration,
+            }),
+        );
+
         this.logger.info(`A product is created.`, { _id: newProduct?._id });
 
         res.json({ id: newProduct._id });
@@ -71,25 +82,27 @@ export class ProductController {
             return next(createHttpError(400, result.array()[0]?.msg as string));
         }
 
-
         const productId = req.params.productId;
 
         // check if tenant has access to the product
-        const product = await this.productService.getProduct(String(productId))
+        const product = await this.productService.getProduct(String(productId));
 
         if (!product) {
-            return next(createHttpError(404, "Product not found."))
+            return next(createHttpError(404, 'Product not found.'));
         }
 
         if ((req as AuthRequest).auth.role !== Roles.ADMIN) {
             const tenant = (req as AuthRequest).auth.tenant;
 
             if (product.tenantId !== String(tenant)) {
-                return next(createHttpError(403, "You are not allowed to access this product"))
+                return next(
+                    createHttpError(
+                        403,
+                        'You are not allowed to access this product',
+                    ),
+                );
             }
-
         }
-
 
         let imageName: string | undefined;
 
@@ -139,6 +152,17 @@ export class ProductController {
             productToUpdate as Product,
         );
 
+        if (!updatedProduct) {
+            return next(createHttpError(404, 'Product not found.'));
+        }
+
+        await this.broker.sendMessage(
+            config.get('kafka.topic'),
+            JSON.stringify({
+                id: updatedProduct._id,
+                priceConfiguration: updatedProduct?.priceConfiguration,
+            }),
+        );
         this.logger.info(`The product is updated.`, {
             _id: updatedProduct?._id,
         });
@@ -147,20 +171,25 @@ export class ProductController {
     };
 
     list = async (req: Request, res: Response, next: NextFunction) => {
-        const {q, tenantId, categoryId, isPublish } = req.query;
+        const { q, tenantId, categoryId, isPublish } = req.query;
 
         const filters: Filter = {};
 
-        if(isPublish === "true"){
-            filters.isPublish = true
+        if (isPublish === 'true') {
+            filters.isPublish = true;
         }
 
-        if(tenantId) {
+        if (tenantId) {
             filters.tenantId = tenantId as string;
         }
 
-        if(categoryId && mongoose.Types.ObjectId.isValid(categoryId as string)){
-            filters.categoryId = new mongoose.Types.ObjectId(categoryId as string)
+        if (
+            categoryId &&
+            mongoose.Types.ObjectId.isValid(categoryId as string)
+        ) {
+            filters.categoryId = new mongoose.Types.ObjectId(
+                categoryId as string,
+            );
         }
 
         const products = await this.productService.getProducts(
@@ -168,19 +197,28 @@ export class ProductController {
             filters,
             {
                 page: req.query.page ? parseInt(req.query.page as string) : 1,
-                limit: req.query.limit ? parseInt(req.query.limit as string) : 10
-            }
+                limit: req.query.limit
+                    ? parseInt(req.query.limit as string)
+                    : 10,
+            },
         );
 
-        const finalProducts = (products.data as Product[]).map((product: Product) => {
-            return {
-                ...product,
-                image: this.storage.getObjectUri(product.image)
-            }
-        })
+        const finalProducts = (products.data as Product[]).map(
+            (product: Product) => {
+                return {
+                    ...product,
+                    image: this.storage.getObjectUri(product.image),
+                };
+            },
+        );
 
-        this.logger.info("products are fetched:", products)
+        this.logger.info('products are fetched:', products);
 
-        res.json({data: finalProducts, total: products.total, pageSize: products.limit, currentPage: products.page});
-    }
+        res.json({
+            data: finalProducts,
+            total: products.total,
+            pageSize: products.limit,
+            currentPage: products.page,
+        });
+    };
 }
