@@ -15,3 +15,5 @@ export interface CreateRequestBody {
     tenantId: string;
     categoryId: string;
 }
+
+export type UpdateRequestBody = CreateRequestBody;

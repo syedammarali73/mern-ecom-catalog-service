@@ -14,14 +14,18 @@ import {
     getToppingValidator,
     listToppingValidator,
 } from './topping-validation.js';
+import { updateToppingValidator } from './update-topping-validator.js';
+import { createMessageProducerBroker } from '../common/factories/brokerFactory.js';
 
 const router = express.Router();
 
 const toppingService = new ToppingService();
+const broker = createMessageProducerBroker();
 const toppingController = new ToppingController(
     new S3Storage(),
     toppingService,
     logger,
+    broker,
 );
 
 router.post(
@@ -47,6 +51,22 @@ router.get(
     '/:toppingId',
     getToppingValidator,
     asyncWrapper(toppingController.getOne),
+);
+
+router.put(
+    '/:toppingId',
+    authenticate,
+    canAccess([Roles.ADMIN, Roles.MANAGER]),
+    fileUpload({
+        limits: { fileSize: 500 * 1024 },
+        abortOnLimit: true,
+        limitHandler: (req, res, next) => {
+            const error = createHttpError(400, 'File size exceeds the limit');
+            next(error);
+        },
+    }),
+    updateToppingValidator,
+    asyncWrapper(toppingController.update),
 );
 
 export default router;

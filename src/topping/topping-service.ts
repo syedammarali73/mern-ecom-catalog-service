@@ -1,4 +1,4 @@
-import mongoose, { type QueryFilter } from 'mongoose';
+import { type QueryFilter } from 'mongoose';
 import toppingModel from './topping-model.js';
 import type { Topping } from './topping-types.js';
 
@@ -30,5 +30,13 @@ export class ToppingService {
         ]);
 
         return { data, total };
+    }
+
+    async updateTopping(toppingId: string, topping: Topping) {
+        return await toppingModel.findOneAndUpdate(
+            { _id: toppingId },
+            { $set: topping },
+            { returnDocument: 'after', runValidators: true },
+        );
     }
 }
