@@ -13,6 +13,7 @@ import { Roles } from '../common/constants/index.js';
 import mongoose from 'mongoose';
 import config from 'config';
 import type { MessageProducerBroker } from '../common/types/broker.js';
+import { mapToObject } from '../utils.js';
 
 export class ProductController {
     constructor(
@@ -66,7 +67,7 @@ export class ProductController {
             config.get('kafka.topic'),
             JSON.stringify({
                 id: newProduct._id,
-                priceConfiguration: newProduct.priceConfiguration,
+                priceConfiguration: mapToObject(newProduct.priceConfiguration),
             }),
         );
 
@@ -160,7 +161,9 @@ export class ProductController {
             config.get('kafka.topic'),
             JSON.stringify({
                 id: updatedProduct._id,
-                priceConfiguration: updatedProduct?.priceConfiguration,
+                priceConfiguration: mapToObject(
+                    updatedProduct.priceConfiguration,
+                ),
             }),
         );
         this.logger.info(`The product is updated.`, {
