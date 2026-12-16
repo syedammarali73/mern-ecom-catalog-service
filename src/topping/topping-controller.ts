@@ -58,7 +58,11 @@ export class ToppingController {
 
         await this.broker.sendMessage(
             config.get('kafka.topic1'),
-            JSON.stringify({ id: savedTopping._id, price: savedTopping.price }),
+            JSON.stringify({
+                id: savedTopping._id,
+                price: savedTopping.price,
+                tenantId: savedTopping.tenantId,
+            }),
         );
 
         this.logger.info(`A topping is created.`, { _id: savedTopping?._id });
@@ -173,6 +177,7 @@ export class ToppingController {
             JSON.stringify({
                 id: updatedTopping._id,
                 price: updatedTopping.price,
+                tenantId: updatedTopping.tenantId,
             }),
         );
 
