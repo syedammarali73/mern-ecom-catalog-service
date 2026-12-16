@@ -23,6 +23,25 @@ export class ProductController {
         private broker: MessageProducerBroker,
     ) {}
 
+    getPricing = async (req: Request, res: Response, next: NextFunction) => {
+        const productId = req.params.productId;
+        if (
+            typeof productId !== 'string' ||
+            !mongoose.Types.ObjectId.isValid(productId)
+        ) {
+            return next(createHttpError(400, 'Invalid product id.'));
+        }
+
+        const product = await this.productService.getProductPricing(productId);
+        if (!product) {
+            return next(createHttpError(404, 'Product not found.'));
+        }
+
+        return res.json({
+            id: product._id.toString(),
+            priceConfiguration: mapToObject(product.priceConfiguration),
+        });
+    };
     create = async (req: Request, res: Response, next: NextFunction) => {
         const result = validationResult(req);
 

@@ -47,6 +47,7 @@ router.post(
 );
 
 router.get('/', asyncWrapper(productController.list));
+router.get('/:productId/pricing', asyncWrapper(productController.getPricing));
 
 router.put(
     '/:productId',

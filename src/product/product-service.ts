@@ -24,6 +24,12 @@ export class ProductService {
         return await productModel.findOne({ _id: productId });
     }
 
+    async getProductPricing(productId: string) {
+        return await productModel.findById(productId).select({
+            _id: 1,
+            priceConfiguration: 1,
+        });
+    }
     async getProducts(
         q: string,
         filters: Filter,
