@@ -3,10 +3,11 @@ import type { UploadedFile } from 'express-fileupload';
 import { v4 as uuidv4 } from 'uuid';
 import { Types } from 'mongoose';
 import type { FileStorage } from '../common/types/storage.js';
-import type {
-    CreateRequestBody,
-    Topping,
-    UpdateRequestBody,
+import {
+    ToppingEvents,
+    type CreateRequestBody,
+    type Topping,
+    type UpdateRequestBody,
 } from './topping-types.js';
 import type { ToppingService } from './topping-service.js';
 import type { Logger } from 'winston';
@@ -56,13 +57,18 @@ export class ToppingController {
 
         const savedTopping = await this.toppingService.create(toppingData);
 
-        await this.broker.sendMessage(
-            config.get('kafka.topic1'),
-            JSON.stringify({
-                id: savedTopping._id,
+        const brokerMessage = {
+            event_type: ToppingEvents.TOPPING_CREATE,
+            data: {
+                id: savedTopping.id,
                 price: savedTopping.price,
                 tenantId: savedTopping.tenantId,
-            }),
+            },
+        };
+
+        await this.broker.sendMessage(
+            config.get('kafka.topic1'),
+            JSON.stringify(brokerMessage),
         );
 
         this.logger.info(`A topping is created.`, { _id: savedTopping?._id });
@@ -172,13 +178,18 @@ export class ToppingController {
 
         if (oldImage) await this.storage.delete(oldImage);
 
-        await this.broker.sendMessage(
-            config.get('kafka.topic1'),
-            JSON.stringify({
-                id: updatedTopping._id,
+        const brokerMessage = {
+            event_type: ToppingEvents.TOPPING_UPDATE,
+            data: {
+                id: updatedTopping.id,
                 price: updatedTopping.price,
                 tenantId: updatedTopping.tenantId,
-            }),
+            },
+        };
+
+        await this.broker.sendMessage(
+            config.get('kafka.topic1'),
+            JSON.stringify(brokerMessage),
         );
 
         this.logger.info('A topping is updated.', { _id: updatedTopping._id });
