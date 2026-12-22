@@ -12,7 +12,8 @@ const priceConfigurationSchema = new mongoose.Schema<PriceConfiguration>({
         required: true,
     },
     availableOptions: {
-        type: [String],
+        type: Map,
+        of: Number,
         required: true,
     },
 });
