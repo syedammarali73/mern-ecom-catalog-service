@@ -14,6 +14,7 @@ import mongoose from 'mongoose';
 import config from 'config';
 import type { MessageProducerBroker } from '../common/types/broker.js';
 import { mapToObject } from '../utils.js';
+import { ProductEvents } from './product-types.js';
 
 export class ProductController {
     constructor(
@@ -82,12 +83,17 @@ export class ProductController {
             product as Product,
         );
 
-        await this.broker.sendMessage(
-            config.get('kafka.topic'),
-            JSON.stringify({
+        const brokerMessage = {
+            event_type: ProductEvents.PRODUCT_CREATE,
+            data: {
                 id: newProduct._id,
                 priceConfiguration: mapToObject(newProduct.priceConfiguration),
-            }),
+            },
+        };
+
+        await this.broker.sendMessage(
+            config.get('kafka.topic'),
+            JSON.stringify(brokerMessage),
         );
 
         this.logger.info(`A product is created.`, { _id: newProduct?._id });
@@ -176,14 +182,19 @@ export class ProductController {
             return next(createHttpError(404, 'Product not found.'));
         }
 
-        await this.broker.sendMessage(
-            config.get('kafka.topic'),
-            JSON.stringify({
+        const brokerMessage = {
+            event_type: ProductEvents.PRODUCT_UPDATE,
+            data: {
                 id: updatedProduct._id,
                 priceConfiguration: mapToObject(
                     updatedProduct.priceConfiguration,
                 ),
-            }),
+            },
+        };
+
+        await this.broker.sendMessage(
+            config.get('kafka.topic'),
+            JSON.stringify(brokerMessage),
         );
         this.logger.info(`The product is updated.`, {
             _id: updatedProduct?._id,
