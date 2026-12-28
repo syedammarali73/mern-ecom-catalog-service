@@ -32,13 +32,15 @@ jobs:
       - name: Prepare config override for tests
         env:
           TEST_CONFIG_YAML: ${{ secrets.TEST_CONFIG_YAML }}
-          run: |
-            CFG_DIR="${{ runner.temp }}/config"
-            mkdir -p "$CFG_DIR"
-            if [ -n "$TEST_CONFIG_YAML" ]; then
-              printf '%s\n' "$TEST_CONFIG_YAML" > "$CFG_DIR/test.yaml"
-            fi
-            echo "NODE_CONFIG_DIR=$CFG_DIR" >> "$GITHUB_ENV"
+        run: |
+          CFG_DIR="${{ runner.temp }}/config"
+          mkdir -p "$CFG_DIR"
+          if [ -z "$TEST_CONFIG_YAML" ]; then
+            echo "TEST_CONFIG_YAML secret is empty or missing" >&2
+            exit 1
+          fi
+          printf '%s\n' "$TEST_CONFIG_YAML" > "$CFG_DIR/test.yaml"
+          echo "NODE_CONFIG_DIR=$CFG_DIR" >> "$GITHUB_ENV"
 
       - name: Test and coverage
         run: npm run test
@@ -108,7 +110,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
       - name: Build Docker image
-        run: docker build -t ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }} --platform linux/amd64 -f docker/prod/Dockerfile .
+        run: docker build -t ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }} --platform linux/amd64 -f docker/production/Dockerfile .
 
       - name: Push Docker image to Docker Hub
         run: docker push ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
