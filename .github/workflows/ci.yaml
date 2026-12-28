@@ -1,21 +1,22 @@
 name: CI
 on:
-    pull_request:
-        branches:
-            - main
-    push:
-        branches:
-            - main
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
 jobs:
   build-and-test:
     name: Build the project
     runs-on: ubuntu-latest
-    # if: github.event_name == 'pull_request'
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -28,25 +29,30 @@ jobs:
       - name: Run eslint
         run: npm run lint
 
+      - name: Prepare config override for tests
+        env:
+          TEST_CONFIG_YAML: ${{ secrets.TEST_CONFIG_YAML }}
+        run: |
+          CFG_DIR="${{ runner.temp }}/config"
+          mkdir -p "$CFG_DIR"
+          cp config/default.yaml "$CFG_DIR/default.yaml"
+          if [ -n "$TEST_CONFIG_YAML" ]; then
+            printf '%s\n' "$TEST_CONFIG_YAML" > "$CFG_DIR/test.yaml"
+          fi
+          echo "NODE_CONFIG_DIR=$CFG_DIR" >> "$GITHUB_ENV"
+
       - name: Test and coverage
         run: npm run test
         env:
           NODE_ENV: test
-          PORT: ${{ secrets.PORT }}
-          DB_HOST: ${{ secrets.TEST_DB_HOST }}
-          DB_PORT: ${{ secrets.TEST_DB_PORT }}
-          DB_NAME: ${{ secrets.TEST_DB_NAME }}
-          DB_USER: ${{ secrets.TEST_DB_USER }}
-          DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
-          REFRESH_TOKEN_SECRET: ${{ secrets.REFRESH_TOKEN_SECRET }}
-          JWKS_URI: ${{ secrets.JWKS_URI }}
-          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
-          URL_ORIGIN: ${{ secrets.URL_ORIGIN }}
-          IS_TEST_DB: ${{ secrets.IS_TEST_DB }}
-          MAIN_DOMAIN: ${{ secrets.MAIN_DOMAIN }}
+
+      - name: Clean up temp config
+        if: always()
+        run: rm -rf "${{ runner.temp }}/config"
 
       - name: Build-ts
         run: npm run build
+
       - name: Verify coverage
         run: |
           if [ -f coverage/lcov.info ]; then
@@ -55,6 +61,7 @@ jobs:
             echo "lcov missing"
             exit 1
           fi
+
       - name: Debug lcov paths
         run: |
           echo "---- LCOV FILES ----"
@@ -68,19 +75,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      
+
       - name: Check Sonar Quality Gate
         run: |
           STATUS=$(curl -s \
-          -u "${{ secrets.SONAR_TOKEN }}:" \
-          "https://sonarcloud.io/api/qualitygates/project_status?projectKey=syedammarali73_mern-ecom-auth-service" \
-          | jq -r '.projectStatus.status')
+            -u "${{ secrets.SONAR_TOKEN }}:" \
+            "https://sonarcloud.io/api/qualitygates/project_status?projectKey=syedammarali73_mern-ecom-catalog-service" \
+            | jq -r '.projectStatus.status')
 
           echo "Quality Gate Status: $STATUS"
 
-           if [ "$STATUS" != "OK" ]; then
+          if [ "$STATUS" != "OK" ]; then
             echo "Quality Gate failed"
-          exit 1
+            exit 1
           fi
 
   build-and-push-docker:
@@ -89,11 +96,12 @@ jobs:
     runs-on: ubuntu-latest
     env:
       IMAGE_NAME: syedammarali73/mernstack_catalog_service
-      IMAGE_TAG: build-${{github.run_number}}
+      IMAGE_TAG: build-${{ github.run_number }}
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
       - name: Log in to Docker Hub
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
         with:
