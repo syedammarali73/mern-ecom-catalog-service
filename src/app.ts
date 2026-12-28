@@ -11,7 +11,7 @@ const app = express();
 
 app.use(
     cors({
-        origin: [config.get('server.URL_ORIGIN')],
+        origin: config.get('server.URL_ORIGIN'),
         credentials: true,
     }),
 );
