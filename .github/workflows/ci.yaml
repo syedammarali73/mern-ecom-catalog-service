@@ -89,7 +89,7 @@ jobs:
             -Dsonar.projectKey=syedammarali73_mern-ecom-catalog-service
             -Dsonar.organization=syedammarali73
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
       - name: Check Sonar Quality Gate
