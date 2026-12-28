@@ -87,7 +87,7 @@ jobs:
         with:
           args: >-
             -Dsonar.projectKey=syedammarali73_mern-ecom-catalog-service
-            -Dsonar.organization=syedammarali73
+            -Dsonar.organization=syed-ammar-ali
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
