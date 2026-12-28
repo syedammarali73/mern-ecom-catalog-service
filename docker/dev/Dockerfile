@@ -10,8 +10,9 @@ COPY package*.json ./
 # Install app dependencies
 RUN npm ci
 
-# Copy the rest of our app's source code into the container
-COPY . .
+# Copy only the files needed to run the development server
+COPY tsconfig.json ./tsconfig.json
+COPY src ./src
 
 # Expose the port the app will run on
 EXPOSE 5002

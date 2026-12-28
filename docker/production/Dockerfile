@@ -15,7 +15,8 @@ RUN --mount=type=bind,source=package.json,target=package.json \
     npm ci
 
 
-COPY . .
+COPY package.json package-lock.json tsconfig.json ./
+COPY src ./src
 
 
 RUN npm run build
