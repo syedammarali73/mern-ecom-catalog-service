@@ -32,14 +32,6 @@ jobs:
       - name: Prepare config override for tests
         env:
           TEST_CONFIG_YAML: ${{ secrets.TEST_CONFIG_YAML }}
-        run: |
-          CFG_DIR="${{ runner.temp }}/config"
-          mkdir -p "$CFG_DIR"
-          cp config/default.yaml "$CFG_DIR/default.yaml"
-          if [ -n "$TEST_CONFIG_YAML" ]; then
-            printf '%s\n' "$TEST_CONFIG_YAML" > "$CFG_DIR/test.yaml"
-          fi
-          echo "NODE_CONFIG_DIR=$CFG_DIR" >> "$GITHUB_ENV"
 
       - name: Test and coverage
         run: npm run test
