@@ -1,0 +1,107 @@
+name: CI
+on:
+    pull_request:
+        branches:
+            - main
+    push:
+        branches:
+            - main
+jobs:
+  build-and-test:
+    name: Build the project
+    runs-on: ubuntu-latest
+    # if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run eslint
+        run: npm run lint
+
+      - name: Test and coverage
+        run: npm run test
+        env:
+          NODE_ENV: test
+          PORT: ${{ secrets.PORT }}
+          DB_HOST: ${{ secrets.TEST_DB_HOST }}
+          DB_PORT: ${{ secrets.TEST_DB_PORT }}
+          DB_NAME: ${{ secrets.TEST_DB_NAME }}
+          DB_USER: ${{ secrets.TEST_DB_USER }}
+          DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+          REFRESH_TOKEN_SECRET: ${{ secrets.REFRESH_TOKEN_SECRET }}
+          JWKS_URI: ${{ secrets.JWKS_URI }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          URL_ORIGIN: ${{ secrets.URL_ORIGIN }}
+          IS_TEST_DB: ${{ secrets.IS_TEST_DB }}
+          MAIN_DOMAIN: ${{ secrets.MAIN_DOMAIN }}
+
+      - name: Build-ts
+        run: npm run build
+      - name: Verify coverage
+        run: |
+          if [ -f coverage/lcov.info ]; then
+            echo "lcov exists"
+          else
+            echo "lcov missing"
+            exit 1
+          fi
+      - name: Debug lcov paths
+        run: |
+          echo "---- LCOV FILES ----"
+          grep "^SF:" coverage/lcov.info | head -20
+
+          echo "---- ROOT FILES ----"
+          find src -type f | head -20
+
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarcloud-github-action@ffc3010689be73b8e5ae0c57ce35968afd7909e8
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      
+      - name: Check Sonar Quality Gate
+        run: |
+          STATUS=$(curl -s \
+          -u "${{ secrets.SONAR_TOKEN }}:" \
+          "https://sonarcloud.io/api/qualitygates/project_status?projectKey=syedammarali73_mern-ecom-auth-service" \
+          | jq -r '.projectStatus.status')
+
+          echo "Quality Gate Status: $STATUS"
+
+           if [ "$STATUS" != "OK" ]; then
+            echo "Quality Gate failed"
+          exit 1
+          fi
+
+  build-and-push-docker:
+    name: Build and Push Docker Image
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_NAME: syedammarali73/mernstack_catalog_service
+      IMAGE_TAG: build-${{github.run_number}}
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Log in to Docker Hub
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      - name: Build Docker image
+        run: docker build -t ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }} --platform linux/amd64 -f docker/prod/Dockerfile .
+
+      - name: Push Docker image to Docker Hub
+        run: docker push ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
