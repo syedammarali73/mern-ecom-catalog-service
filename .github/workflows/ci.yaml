@@ -95,6 +95,21 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
+      - name: Report Sonar Quality Gate conditions
+        if: always()
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          curl --fail --silent --show-error \
+            --user "${SONAR_TOKEN}:" \
+            "https://sonarcloud.io/api/qualitygates/project_status?projectKey=syedammarali73_mern-ecom-catalog-service&branch=main" \
+            | jq -r '
+                .projectStatus as $status |
+                "Quality Gate: \($status.status)",
+                ($status.conditions[] | select(.status != "OK") |
+                  "FAILED \(.metricKey): value=\(.actualValue // "n/a"), threshold=\(.errorThreshold // "n/a")")
+              '
+
   build-and-push-docker:
     name: Build and Push Docker Image
     needs: build-and-test
