@@ -3,34 +3,7 @@ import app from '../../src/app.js';
 import { initDb } from '../../src/config/db.js';
 import mongoose from 'mongoose';
 import CategoryModel from '../../src/category/category-model.js';
-
-const categoryData = {
-    name: 'Pizza',
-    priceConfiguration: {
-        Size: {
-            priceType: 'base',
-            availableOptions: ['Small', 'Medium', 'Large'],
-        },
-        Crust: {
-            priceType: 'additional',
-            availableOptions: ['Thin', 'Thick'],
-        },
-    },
-    attributes: [
-        {
-            name: 'isHit',
-            widgetType: 'switch',
-            defaultValue: 'No',
-            availableOptions: ['Yes', 'No'],
-        },
-        {
-            name: 'Spiciness',
-            widgetType: 'radio',
-            defaultValue: 'Medium',
-            availableOptions: ['Less', 'Medium', 'Hot'],
-        },
-    ],
-};
+import { createCategoryData } from '../utils/category.js';
 
 describe('GET /categories/:categoryId', () => {
     let categoryId: string;
@@ -42,6 +15,7 @@ describe('GET /categories/:categoryId', () => {
     beforeEach(async () => {
         await mongoose.connection.dropDatabase();
 
+        const categoryData = createCategoryData();
         const category = await CategoryModel.create(categoryData);
         categoryId = category._id.toString();
     });
@@ -77,7 +51,7 @@ describe('GET /categories/:categoryId', () => {
             expect(response.body).toEqual(
                 expect.objectContaining({
                     _id: categoryId,
-                    name: categoryData.name,
+                    name: createCategoryData().name,
                 }),
             );
         });

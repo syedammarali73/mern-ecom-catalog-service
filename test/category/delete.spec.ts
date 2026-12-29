@@ -3,34 +3,7 @@ import app from '../../src/app.js';
 import { initDb } from '../../src/config/db.js';
 import mongoose from 'mongoose';
 import CategoryModel from '../../src/category/category-model.js';
-
-const categoryData = {
-    name: 'Pizza',
-    priceConfiguration: {
-        Size: {
-            priceType: 'base',
-            availableOptions: ['Small', 'Medium', 'Large'],
-        },
-        Crust: {
-            priceType: 'additional',
-            availableOptions: ['Thin', 'Thick'],
-        },
-    },
-    attributes: [
-        {
-            name: 'isHit',
-            widgetType: 'switch',
-            defaultValue: 'No',
-            availableOptions: ['Yes', 'No'],
-        },
-        {
-            name: 'Spiciness',
-            widgetType: 'radio',
-            defaultValue: 'Medium',
-            availableOptions: ['Less', 'Medium', 'Hot'],
-        },
-    ],
-};
+import { createCategoryData } from '../utils/category.js';
 
 describe('DELETE /categories/:categoryId', () => {
     let categoryId: string;
@@ -42,7 +15,7 @@ describe('DELETE /categories/:categoryId', () => {
     beforeEach(async () => {
         await mongoose.connection.dropDatabase();
 
-        const category = await CategoryModel.create(categoryData);
+        const category = await CategoryModel.create(createCategoryData());
         categoryId = category._id.toString();
     });
 

@@ -3,51 +3,7 @@ import app from '../../src/app.js';
 import { initDb } from '../../src/config/db.js';
 import mongoose from 'mongoose';
 import CategoryModel from '../../src/category/category-model.js';
-
-const categoriesData = [
-    {
-        name: 'Pizza',
-        priceConfiguration: {
-            Size: {
-                priceType: 'base',
-                availableOptions: ['Small', 'Medium', 'Large'],
-            },
-            Crust: {
-                priceType: 'additional',
-                availableOptions: ['Thin', 'Thick'],
-            },
-        },
-        attributes: [
-            {
-                name: 'isHit',
-                widgetType: 'switch',
-                defaultValue: 'No',
-                availableOptions: ['Yes', 'No'],
-            },
-        ],
-    },
-    {
-        name: 'Burger',
-        priceConfiguration: {
-            Size: {
-                priceType: 'base',
-                availableOptions: ['Single', 'Double'],
-            },
-            Cheese: {
-                priceType: 'additional',
-                availableOptions: ['Cheddar', 'Mozzarella'],
-            },
-        },
-        attributes: [
-            {
-                name: 'Spiciness',
-                widgetType: 'radio',
-                defaultValue: 'Medium',
-                availableOptions: ['Less', 'Medium', 'Hot'],
-            },
-        ],
-    },
-] as const;
+import { createCategoriesData } from '../utils/category.js';
 
 describe('GET /categories', () => {
     beforeAll(async () => {
@@ -64,7 +20,7 @@ describe('GET /categories', () => {
 
     describe('Given categories exist', () => {
         beforeEach(async () => {
-            await CategoryModel.insertMany(categoriesData);
+            await CategoryModel.insertMany(createCategoriesData());
         });
 
         it('should return the 200 status code', async () => {
@@ -84,7 +40,7 @@ describe('GET /categories', () => {
         it('should return all categories', async () => {
             const response = await request(app).get('/categories');
 
-            expect(response.body).toHaveLength(categoriesData.length);
+            expect(response.body).toHaveLength(createCategoriesData().length);
             expect(response.body).toEqual(
                 expect.arrayContaining([
                     expect.objectContaining({

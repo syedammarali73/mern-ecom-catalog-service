@@ -4,34 +4,7 @@ import { initDb } from '../../src/config/db.js';
 import mongoose from 'mongoose';
 import createJWKSMock from 'mock-jwks';
 import { Roles } from '../../src/common/constants/index.js';
-
-const categoryData = {
-    name: 'Pizza',
-    priceConfiguration: {
-        Size: {
-            priceType: 'base',
-            availableOptions: ['Small', 'Medium', 'Large'],
-        },
-        Crust: {
-            priceType: 'additional',
-            availableOptions: ['Thin', 'Thick'],
-        },
-    },
-    attributes: [
-        {
-            name: 'isHit',
-            widgetType: 'switch',
-            defaultValue: 'No',
-            availableOptions: ['Yes', 'No'],
-        },
-        {
-            name: 'Spiciness',
-            widgetType: 'radio',
-            defaultValue: 'Medium',
-            availableOptions: ['Less', 'Medium', 'Hot'],
-        },
-    ],
-};
+import { createCategoryData } from '../utils/category.js';
 
 describe('PATCH /categories/:id', () => {
     let jwks: ReturnType<typeof createJWKSMock>;
@@ -56,16 +29,13 @@ describe('PATCH /categories/:id', () => {
         const createResponse = await request(app)
             .post('/categories')
             .set('Cookie', [`accessToken=${adminToken}`])
-            .send(categoryData);
+            .send(createCategoryData());
 
         categoryId = createResponse.body.id;
     });
 
-    afterEach(() => {
-        jwks.stop();
-    });
-
     afterAll(async () => {
+        jwks.stop();
         await mongoose.connection.close();
     });
 

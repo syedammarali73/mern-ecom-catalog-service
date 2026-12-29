@@ -4,34 +4,7 @@ import { initDb } from '../../src/config/db.js';
 import mongoose from 'mongoose';
 import createJWKSMock from 'mock-jwks';
 import { Roles } from '../../src/common/constants/index.js';
-
-const categoryData = {
-    name: 'Pizza',
-    priceConfiguration: {
-        Size: {
-            priceType: 'base',
-            availableOptions: ['Small', 'Medium', 'Large'],
-        },
-        Crust: {
-            priceType: 'additional',
-            availableOptions: ['Thin', 'Thick'],
-        },
-    },
-    attributes: [
-        {
-            name: 'isHit',
-            widgetType: 'switch',
-            defaultValue: 'No',
-            availableOptions: ['Yes', 'No'],
-        },
-        {
-            name: 'Spiciness',
-            widgetType: 'radio',
-            defaultValue: 'Medium',
-            availableOptions: ['Less', 'Medium', 'Hot'],
-        },
-    ],
-};
+import { createCategoryData } from '../utils/category.js';
 
 describe('POST /categories', () => {
     let jwks: ReturnType<typeof createJWKSMock>;
@@ -53,10 +26,8 @@ describe('POST /categories', () => {
         await mongoose.connection.dropDatabase();
     });
 
-    afterEach(() => {
-        jwks.stop();
-    });
     afterAll(async () => {
+        jwks.stop();
         await mongoose.connection.close();
     });
 
@@ -67,7 +38,7 @@ describe('POST /categories', () => {
             const response = await request(app)
                 .post('/categories')
                 .set('Cookie', [`accessToken=${adminToken}`])
-                .send(categoryData);
+                .send(createCategoryData());
 
             // Assert
             expect(response.statusCode).toBe(201);
@@ -79,7 +50,7 @@ describe('POST /categories', () => {
             const response = await request(app)
                 .post('/categories')
                 .set('Cookie', [`accessToken=${adminToken}`])
-                .send(categoryData);
+                .send(createCategoryData());
             // Assert
             expect(
                 (response.headers as Record<string, string>)['content-type'],
@@ -91,18 +62,27 @@ describe('POST /categories', () => {
             const response = await request(app)
                 .post('/categories')
                 .set('Cookie', [`accessToken=${adminToken}`])
-                .send(categoryData);
+                .send(createCategoryData());
             // Assert
             expect(response.body).toHaveProperty('id');
         });
 
         it('should return 400 if a price-type mismatch', async () => {
-            // AAA
-            categoryData.priceConfiguration.Size.priceType = 'bases';
+            const categoryData = createCategoryData();
+            const invalidCategoryData = {
+                ...categoryData,
+                priceConfiguration: {
+                    ...categoryData.priceConfiguration,
+                    Size: {
+                        ...categoryData.priceConfiguration.Size,
+                        priceType: 'bases',
+                    },
+                },
+            };
             const response = await request(app)
                 .post('/categories')
                 .set('Cookie', [`accessToken=${adminToken}`])
-                .send(categoryData);
+                .send(invalidCategoryData);
 
             // Assert
             expect(response.statusCode).toBe(400);
@@ -114,7 +94,7 @@ describe('POST /categories', () => {
             const response = await request(app)
                 .post('/categories')
                 .set('Cookie', [`accessToken=${''}`])
-                .send(categoryData);
+                .send(createCategoryData());
 
             expect(response.statusCode).toBe(401);
         });
@@ -130,7 +110,7 @@ describe('POST /categories', () => {
             const response = await request(app)
                 .post('/categories')
                 .set('Cookie', [`accessToken=${customerToken}`])
-                .send(categoryData);
+                .send(createCategoryData());
 
             expect(response.statusCode).toBe(403);
         });
