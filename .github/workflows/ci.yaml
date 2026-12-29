@@ -83,11 +83,12 @@ jobs:
           find src -type f | head -20
 
       - name: SonarCloud Scan
-        uses: SonarSource/sonarcloud-github-action@ffc3010689be73b8e5ae0c57ce35968afd7909e8
+        uses: SonarSource/sonarqube-scan-action@v5.0.0
         with:
           args: >-
             -Dsonar.projectKey=syedammarali73_mern-ecom-catalog-service
             -Dsonar.organization=syed-ammar-ali
+            -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
         env:
