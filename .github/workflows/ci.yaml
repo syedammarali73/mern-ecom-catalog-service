@@ -7,10 +7,16 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     name: Build the project
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     services:
       mongodb:
         image: mongo:7
@@ -74,19 +80,11 @@ jobs:
             exit 1
           fi
 
-      - name: Debug lcov paths
-        run: |
-          echo "---- LCOV FILES ----"
-          grep "^SF:" coverage/lcov.info | head -20
-
-          echo "---- ROOT FILES ----"
-          find src -type f | head -20
-
       - name: SonarCloud Scan
-        uses: SonarSource/sonarqube-scan-action@v5.0.0
+        uses: SonarSource/sonarqube-scan-action@0303d6b62e310685c0e34d0b9cde218036885c4d # v5.0.0
         with:
           args: >-
-            -Dsonar.projectKey=syedammarali73_mern-ecom-catalog-service
+            -Dsonar.projectKey=syedammarali73_catalog-service
             -Dsonar.organization=syed-ammar-ali
             -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
             -Dsonar.qualitygate.wait=true
@@ -94,21 +92,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-
-      - name: Report Sonar Quality Gate conditions
-        if: always()
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: |
-          curl --fail --silent --show-error \
-            --user "${SONAR_TOKEN}:" \
-            "https://sonarcloud.io/api/qualitygates/project_status?projectKey=syedammarali73_mern-ecom-catalog-service&branch=main" \
-            | jq -r '
-                .projectStatus as $status |
-                "Quality Gate: \($status.status)",
-                ($status.conditions[] | select(.status != "OK") |
-                  "FAILED \(.metricKey): value=\(.actualValue // "n/a"), threshold=\(.errorThreshold // "n/a")")
-              '
 
   build-and-push-docker:
     name: Build and Push Docker Image
