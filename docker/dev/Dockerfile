@@ -8,7 +8,7 @@ WORKDIR /usr/src/app
 COPY package.json package-lock.json ./
 
 # Install app dependencies
-RUN npm ci
+RUN npm ci --ignore-scripts && npm cache clean --force
 
 # Copy only the files needed to run the development server
 COPY tsconfig.json ./tsconfig.json
