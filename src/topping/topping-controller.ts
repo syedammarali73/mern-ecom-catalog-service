@@ -26,15 +26,56 @@ export class ToppingController {
         private broker: MessageProducerBroker,
     ) {}
 
+    private validateRequest(
+        req: Request<object, object, unknown>,
+        next: NextFunction,
+    ): boolean {
+        const result = validationResult(req);
+
+        if (result.isEmpty()) {
+            return true;
+        }
+
+        next(createHttpError(400, result.array()[0]?.msg as string));
+        return false;
+    }
+
+    private async publishToppingEvent(
+        eventType: ToppingEvents,
+        topping: { id: string; price: number; tenantId: string },
+    ) {
+        const brokerMessage = {
+            event_type: eventType,
+            data: {
+                id: topping.id,
+                price: topping.price,
+                tenantId: topping.tenantId,
+            },
+        };
+
+        await this.broker.sendMessage(
+            config.get('kafka.topic1'),
+            JSON.stringify(brokerMessage),
+        );
+    }
+
+    private serializeTopping(topping: {
+        toObject: () => object;
+        image: string;
+    }) {
+        return {
+            ...topping.toObject(),
+            image: this.storage.getObjectUri(topping.image),
+        };
+    }
+
     create = async (
         req: Request<object, object, CreateRequestBody>,
         res: Response,
         next: NextFunction,
     ) => {
-        const result = validationResult(req);
-
-        if (!result.isEmpty()) {
-            return next(createHttpError(400, result.array()[0]?.msg as string));
+        if (!this.validateRequest(req, next)) {
+            return;
         }
 
         const image = req.files!.image as UploadedFile;
@@ -57,18 +98,9 @@ export class ToppingController {
 
         const savedTopping = await this.toppingService.create(toppingData);
 
-        const brokerMessage = {
-            event_type: ToppingEvents.TOPPING_CREATE,
-            data: {
-                id: savedTopping.id,
-                price: savedTopping.price,
-                tenantId: savedTopping.tenantId,
-            },
-        };
-
-        await this.broker.sendMessage(
-            config.get('kafka.topic1'),
-            JSON.stringify(brokerMessage),
+        await this.publishToppingEvent(
+            ToppingEvents.TOPPING_CREATE,
+            savedTopping,
         );
 
         this.logger.info(`A topping is created.`, { _id: savedTopping?._id });
@@ -77,10 +109,8 @@ export class ToppingController {
     };
 
     getOne = async (req: Request, res: Response, next: NextFunction) => {
-        const result = validationResult(req);
-
-        if (!result.isEmpty()) {
-            return next(createHttpError(400, result.array()[0]?.msg as string));
+        if (!this.validateRequest(req, next)) {
+            return;
         }
 
         const toppingId = req.params.toppingId;
@@ -95,17 +125,12 @@ export class ToppingController {
             return next(createHttpError(404, 'Topping not found.'));
         }
 
-        res.json({
-            ...topping.toObject(),
-            image: this.storage.getObjectUri(topping.image),
-        });
+        res.json(this.serializeTopping(topping));
     };
 
     update = async (req: Request, res: Response, next: NextFunction) => {
-        const result = validationResult(req);
-
-        if (!result.isEmpty()) {
-            return next(createHttpError(400, result.array()[0]?.msg as string));
+        if (!this.validateRequest(req, next)) {
+            return;
         }
 
         const toppingId = req.params.toppingId;
@@ -178,18 +203,9 @@ export class ToppingController {
 
         if (oldImage) await this.storage.delete(oldImage);
 
-        const brokerMessage = {
-            event_type: ToppingEvents.TOPPING_UPDATE,
-            data: {
-                id: updatedTopping.id,
-                price: updatedTopping.price,
-                tenantId: updatedTopping.tenantId,
-            },
-        };
-
-        await this.broker.sendMessage(
-            config.get('kafka.topic1'),
-            JSON.stringify(brokerMessage),
+        await this.publishToppingEvent(
+            ToppingEvents.TOPPING_UPDATE,
+            updatedTopping,
         );
 
         this.logger.info('A topping is updated.', { _id: updatedTopping._id });
@@ -197,10 +213,8 @@ export class ToppingController {
     };
 
     list = async (req: Request, res: Response, next: NextFunction) => {
-        const result = validationResult(req);
-
-        if (!result.isEmpty()) {
-            return next(createHttpError(400, result.array()[0]?.msg as string));
+        if (!this.validateRequest(req, next)) {
+            return;
         }
 
         const { tenantId, categoryId, page = 1, limit = 10 } = req.query;
@@ -215,12 +229,9 @@ export class ToppingController {
             categoryId as string,
         );
 
-        const readyToppings = data.map((topping) => {
-            return {
-                ...topping.toObject(),
-                image: this.storage.getObjectUri(topping.image),
-            };
-        });
+        const readyToppings = data.map((topping) =>
+            this.serializeTopping(topping),
+        );
 
         res.json({ data: readyToppings, total, pageSize, currentPage });
     };
